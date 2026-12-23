@@ -13,12 +13,12 @@ classifiers = [
   "Programming Language :: Python :: 3.15",
 ]
 dependencies = []
-description = "A Python project."
+description = "Opinionated Python enums with declarative metadata, explicit aliases, and uniqueness by default."
 dynamic = ["version"]
-keywords = ["python"]
+keywords = ["enum", "python"]
 license = "MIT"
 license-files = ["LICENSE"]
-name = "new-project"
+name = "oenum"
 readme = "README.md"
 requires-python = ">=3.12"
 
@@ -44,7 +44,7 @@ test = ["pytest==9.2.0"]
 types = ["basedpyright==1.40.2", { include-group = "test" }]
 
 [tool.basedpyright]
-include = ["new_project", "tests"]
+include = ["oenum", "tests"]
 pythonVersion = "3.12"
 typeCheckingMode = "strict"
 venv = ".venv"
@@ -57,7 +57,7 @@ show_missing = true
 
 [tool.coverage.run]
 branch = true
-source = ["new_project"]
+source = ["oenum"]
 
 [tool.sync-with-uv.repo-to-package]
 "https://github.com/DetachHead/basedpyright-prek-mirror" = "basedpyright"
@@ -112,7 +112,7 @@ fallback-version = "0.1.0"
 source = "vcs"
 
 [tool.hatch.build.hooks.vcs]
-version-file = "new_project/_version.py"
+version-file = "oenum/_version.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["new_project"]
+packages = ["oenum"]
