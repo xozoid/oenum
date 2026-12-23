@@ -5,9 +5,60 @@
 œnum (/ˈoʊ.nəm/, OH-num) is a project for opinionated Python enums with declarative
 metadata, explicit aliases, and uniqueness by default.
 
-The enum API and optional SQLAlchemy integration are planned but not yet implemented.
-The repository currently contains only the package scaffold. Python 3.12 or later is
-required.
+Python 3.12 or later is required.
+
+## Installation
+
+```sh
+pip install oenum
+```
+
+## Usage
+
+```python
+from oenum import OEnum, PersistedOEnum, auto, define
+
+
+class Direction(OEnum):
+    NORTH = auto()
+    SOUTH = auto()
+    EAST = auto()
+    WEST = define(doc="Where the Elves sailed acros the Great Sea to Valinor")
+
+
+class Category(PersistedOEnum):
+    UNKNOWN = 0
+    FRUIT = define(
+        1,
+        doc="The ripened, seed-bearing ovary of a flowering plant",
+        aliases=("produce",),
+    )
+    GREEN_BEAN = 2
+    VEGETABLE = define(3, aliases="lettuce")
+
+
+assert Category("produce") is Category.FRUIT
+assert Category(" green bean ") is Category.GREEN_BEAN
+assert Category.FRUIT.__doc__.startswith("The ripened,")
+assert Category.FRUIT.pretty == "Fruit"
+assert Category.FRUIT.public == "fruit"
+assert Category.GREEN_BEAN.__doc__ == "Green bean"
+assert Category.GREEN_BEAN.pretty == "Green Bean"
+assert Category.GREEN_BEAN.public == "green_bean"
+```
+
+`OEnum` and `PersistedOEnum` use integer ordinals. `PersistedOEnum` members also compare
+as integers and require an explicit ordinal for each member. `OEnum` supports `auto()`
+and omitted ordinals in `define()`. `define()` adds optional member documentation and
+lookup aliases. An alias can be a string or a tuple of strings; aliases are alternate
+lookup values, not extra members. Members without explicit documentation have a readable
+description derived from their name. The `pretty` and `public` properties provide
+title-cased and lowercase forms of that name.
+
+Name and alias lookup strips surrounding whitespace, converts to lowercase, and replaces
+spaces with underscores. Exact value lookup takes precedence. Canonical values must be
+unique, and ambiguous normalized names and aliases are rejected when the class is
+created. Unknown values raise `ValueError`.
 
 ## Development setup
 

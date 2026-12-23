@@ -1,0 +1,222 @@
+from __future__ import annotations
+
+from enum import auto as stdlib_auto
+from typing import TYPE_CHECKING, cast
+
+import pytest
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
+
+from oenum import OEnum, PersistedOEnum, auto, define
+
+
+class Direction(OEnum):
+    NORTH = auto()
+    SOUTH = auto()
+    EAST = auto()
+    WEST = define(doc="Where the Elves sailed.")
+
+
+class Category(PersistedOEnum):
+    UNKNOWN = 0
+    FRUIT = define(1, doc="Edible fruit.", aliases=("produce", "fresh fruit"))
+    GREEN_BEAN = 2
+    VEGETABLE = define(3, aliases="lettuce")
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (" PRODUCE ", Category.FRUIT),
+        ("fresh fruit", Category.FRUIT),
+        (" green bean ", Category.GREEN_BEAN),
+        (" LETTUCE ", Category.VEGETABLE),
+    ],
+)
+def test_lookup_normalized_name_or_alias(value: str, expected: Category) -> None:
+    result = Category(value)
+
+    assert result is expected
+
+
+def test_value_explicit_member() -> None:
+    assert Category.FRUIT.value == 1
+
+
+def test_doc_explicit_member() -> None:
+    assert Category.FRUIT.__doc__ == "Edible fruit."
+
+
+def test_doc_generated_from_name() -> None:
+    assert Category.GREEN_BEAN.__doc__ == "Green bean"
+
+
+def test_pretty_multiword_name() -> None:
+    assert Category.GREEN_BEAN.pretty == "Green Bean"
+
+
+def test_public_multiword_name() -> None:
+    assert Category.GREEN_BEAN.public == "green_bean"
+
+
+def test_equality_integer_value() -> None:
+    assert Category.FRUIT == 1
+
+
+def test_equality_string_name() -> None:
+    assert Category.FRUIT != "fruit"
+
+
+def test_hash_integer_value() -> None:
+    result = hash(Category.FRUIT)
+
+    assert result == hash(1)
+
+
+def test_iteration_declared_order() -> None:
+    result = list(Category)
+
+    assert result == [
+        Category.UNKNOWN,
+        Category.FRUIT,
+        Category.GREEN_BEAN,
+        Category.VEGETABLE,
+    ]
+
+
+@pytest.mark.parametrize("value", ["missing", 99, None])
+def test_lookup_invalid_value(value: object) -> None:
+    with pytest.raises(ValueError, match="is not a valid"):
+        Category(value)
+
+
+def test_duplicate_canonical_values() -> None:
+    with pytest.raises(ValueError, match="duplicate values"):
+
+        class Duplicate(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
+            ONE = 1
+            TWO = define(1, doc="different")
+
+
+@pytest.mark.parametrize(
+    ("left", "right"),
+    [("FOO BAR", "foo_bar"), ("other", "OTHER")],
+)
+def test_ambiguous_normalized_aliases(left: str, right: str) -> None:
+    with pytest.raises(ValueError, match="ambiguous"):
+
+        class Ambiguous(OEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = define(1, aliases=(left,))
+            SECOND = define(2, aliases=(right,))
+
+
+def test_alias_collision_with_member_name() -> None:
+    with pytest.raises(ValueError, match="ambiguous"):
+
+        class NameCollision(OEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = define(1, aliases=("second",))
+            SECOND = 2
+
+
+def test_non_integer_canonical_value_is_rejected() -> None:
+    with pytest.raises(TypeError, match="integers"):
+
+        class Invalid(OEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = "first value"
+
+
+def test_redundant_alias_same_member() -> None:
+    class Redundant(OEnum):
+        FIRST = define(1, aliases=(" FIRST ", "first"))
+
+    result = Redundant("FIRST")
+
+    assert result is Redundant.FIRST
+
+
+def test_lookup_automatic_member_by_name() -> None:
+    result = Direction("north")
+
+    assert result is Direction.NORTH
+
+
+def test_doc_implicit_definition() -> None:
+    assert Direction.WEST.__doc__ == "Where the Elves sailed."
+
+
+def test_auto_values_are_unique() -> None:
+    values = {member.value for member in Direction}
+
+    assert len(values) == 4
+
+
+def test_iteration_automatic_members() -> None:
+    result = list(Direction)
+
+    assert result == [
+        Direction.NORTH,
+        Direction.SOUTH,
+        Direction.EAST,
+        Direction.WEST,
+    ]
+
+
+class Mixed(OEnum):
+    FIRST = define(4, aliases="start")
+    SECOND = auto()
+    THIRD = define(doc="Third member")
+    FOURTH = auto()
+    FIFTH = define(auto(), aliases="last")
+
+
+@pytest.mark.parametrize(
+    ("member", "value"),
+    [
+        (Mixed.FIRST, 4),
+        (Mixed.SECOND, 5),
+        (Mixed.THIRD, 6),
+        (Mixed.FOURTH, 7),
+        (Mixed.FIFTH, 8),
+    ],
+)
+def test_automatic_ordinals_after_metadata(member: Mixed, value: int) -> None:
+    assert member.value == value
+
+
+def test_auto_is_standard_library_type() -> None:
+    assert auto is stdlib_auto
+
+
+def test_alias_invalid_type() -> None:
+    with pytest.raises(TypeError, match="aliases must be strings"):
+        define(1, aliases=cast("Iterable[str]", (123,)))
+
+
+def test_auto_rejects_preceding_noninteger() -> None:
+    with pytest.raises(TypeError, match="integers"):
+
+        class InvalidBeforeAuto(OEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = "bad"
+            SECOND = auto()
+
+
+def test_persisted_enum_rejects_auto() -> None:
+    with pytest.raises(TypeError, match="auto"):
+
+        class AutomaticPersisted(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = auto()
+
+
+def test_persisted_enum_rejects_implicit_define_value() -> None:
+    with pytest.raises(TypeError, match=r"FIRST.*explicit ordinal"):
+
+        class MissingOrdinal(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = define(doc="First")
+
+
+def test_persisted_enum_rejects_auto_in_define() -> None:
+    with pytest.raises(TypeError, match=r"FIRST.*explicit ordinal"):
+
+        class WrappedAutomatic(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = define(auto())
