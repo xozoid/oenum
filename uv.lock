@@ -158,6 +158,20 @@ wheels = [
 ]
 
 [[package]]
+name = "coverage-isolate"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "coverage" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/58/e5/087db6bd45f78ffdc6b5915ba7c940f3519a260810ff357adda0885f8f71/coverage_isolate-0.2.0.tar.gz", hash = "sha256:b45546fbb9c20a58097057e9653412a4b2b728b871cec126889ae5b578dcc451", size = 82817, upload-time = "2026-12-24T02:34:23.209Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/fe/4e/ad48424850507eb0538926403ff6a8960a6776716966a8e7abefbaff71c0/coverage_isolate-0.2.0-py3-none-any.whl", hash = "sha256:802a8419c84d43557f437a614afa75935fed497d1e9bc23f59057b9a79dd3e75", size = 32861, upload-time = "2026-12-24T02:34:21.978Z" },
+]
+
+[[package]]
 name = "iniconfig"
 version = "2.3.1"
 source = { registry = "https://pypi.org/simple" }
@@ -193,17 +207,17 @@ sqlalchemy = [
 
 [package.dev-dependencies]
 coverage = [
+    { name = "coverage-isolate" },
     { name = "pytest" },
-    { name = "pytest-cov" },
     { name = "sqlalchemy" },
 ]
 dev = [
     { name = "basedpyright" },
     { name = "build" },
     { name = "codespell" },
+    { name = "coverage-isolate" },
     { name = "prek" },
     { name = "pytest" },
-    { name = "pytest-cov" },
     { name = "ruff" },
     { name = "sqlalchemy" },
     { name = "taplo" },
@@ -238,17 +252,17 @@ provides-extras = ["sqlalchemy"]
 
 [package.metadata.requires-dev]
 coverage = [
+    { name = "coverage-isolate", specifier = "==0.2.0" },
     { name = "pytest", specifier = "==9.2.0" },
-    { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
 ]
 dev = [
     { name = "basedpyright", specifier = "==1.40.2" },
     { name = "build", specifier = "==1.6.1" },
     { name = "codespell", specifier = "==2.4.3" },
+    { name = "coverage-isolate", specifier = "==0.2.0" },
     { name = "prek", specifier = "==0.6.1" },
     { name = "pytest", specifier = "==9.2.0" },
-    { name = "pytest-cov", specifier = "==7.1.0" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
     { name = "taplo", specifier = "==0.9.3" },

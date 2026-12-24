@@ -15,10 +15,8 @@ __pycache__/
 !.vale/styles/config
 
 # Coverage output
-.coverage
-.coverage.*
-coverage.xml
-coverage.json
+.coverage*
+coverage.*
 htmlcov/
 
 # JavaScript dependencies
