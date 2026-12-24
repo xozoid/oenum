@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class _Definition:
+    """Hold an enum member's declaration and metadata."""
+
     value: int | auto | None
     doc: str | None
     aliases: frozenset[str]
@@ -38,10 +40,20 @@ def define(
         doc,
         frozenset(aliases),
     )
+    # Enum type checkers infer members from an integer-valued declaration.
+    # The runtime declaration is replaced by the metaclass before class creation.
     return cast("int", def_)
 
 
 def _next_ordinal(start: int, last_values: list[object]) -> int:
+    """Resolve the next ordinal from preceding declarations.
+
+    Returns:
+        The next ordinal.
+
+    Raises:
+        TypeError: If a preceding ordinal is not an integer or is a boolean.
+    """
     previous: list[int] = []
     for item in last_values:
         entry = item.value if isinstance(item, _Definition) else item
@@ -58,6 +70,11 @@ def _next_ordinal(start: int, last_values: list[object]) -> int:
 
 
 def _reject_persisted_auto(name: str) -> int:
+    """Reject automatic ordinals for persisted members.
+
+    Raises:
+        TypeError: Always, because persisted ordinals must be explicit.
+    """
     msg = (
         f"PersistedOEnum member {name!r} requires an explicit ordinal; "
         "auto() is not allowed"
@@ -66,6 +83,11 @@ def _reject_persisted_auto(name: str) -> int:
 
 
 def _normalize(value: str) -> str:
+    """Normalize a name or alias for lookup.
+
+    Returns:
+        The normalized string.
+    """
     return value.strip().lower().replace(" ", "_")
 
 
@@ -73,6 +95,8 @@ _MetaT = TypeVar("_MetaT", bound="_EnumType")
 
 
 class _EnumType(EnumType):
+    """Resolve declarations and configure enum metadata at class creation."""
+
     @override
     def __new__(
         metacls: type[_MetaT],
@@ -117,6 +141,11 @@ def _configure(
     enum_class: type[StdEnum],
     definitions: dict[str, _Definition],
 ) -> None:
+    """Check uniqueness and install member documentation and lookup aliases.
+
+    Raises:
+        ValueError: If an alias is empty or ambiguous.
+    """
     unique(enum_class)
     lookup: dict[str, StdEnum] = {}
     for name, member in enum_class.__members__.items():
@@ -138,16 +167,18 @@ def _configure(
                 msg = f"ambiguous enum lookup {key!r} in {enum_class.__name__}"
                 raise ValueError(msg)
             lookup[normalized] = member
-    setattr(enum_class, "_lookup", lookup)  # ruff: ignore[setattr-with-constant]
+    setattr(enum_class, "_Mixin__lookup", lookup)  # ruff: ignore[setattr-with-constant]
 
 
 class _Mixin:
+    """Provide member display names and normalized lookup."""
+
     if TYPE_CHECKING:
 
         @property
         def name(self) -> str: ...
 
-        _lookup: ClassVar[dict[str, Self]]
+        __lookup: ClassVar[dict[str, Self]]
 
     @property
     def public(self) -> str:
@@ -162,7 +193,7 @@ class _Mixin:
     @classmethod
     def _missing_(cls, value: object) -> Self | None:
         if isinstance(value, str):
-            return cls._lookup.get(_normalize(value))
+            return cls.__lookup.get(_normalize(value))
         return None
 
 

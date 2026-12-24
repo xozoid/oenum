@@ -23,7 +23,7 @@ class Direction(OEnum):
     NORTH = auto()
     SOUTH = auto()
     EAST = auto()
-    WEST = define(doc="Where the Elves sailed acros the Great Sea to Valinor")
+    WEST = define(doc="Where the Elves sailed across the Great Sea to Valinor")
 
 
 class Category(PersistedOEnum):
@@ -47,13 +47,13 @@ assert Category.GREEN_BEAN.pretty == "Green Bean"
 assert Category.GREEN_BEAN.public == "green_bean"
 ```
 
-`OEnum` and `PersistedOEnum` use integer ordinals. `PersistedOEnum` members also compare
-as integers and require an explicit ordinal for each member. `OEnum` supports `auto()`
-and omitted ordinals in `define()`. `define()` adds optional member documentation and
-lookup aliases. An alias can be a string or a tuple of strings; aliases are alternate
-lookup values, not extra members. Members without explicit documentation have a readable
-description derived from their name. The `pretty` and `public` properties provide
-title-cased and lowercase forms of that name.
+`OEnum` and `PersistedOEnum` use integer ordinals; booleans aren't allowed as ordinals.
+`PersistedOEnum` members also compare as integers and require an explicit ordinal for
+each member. `OEnum` supports `auto()` and omitted ordinals in `define()`. `define()`
+adds optional member documentation and lookup aliases. An alias can be a string or a
+tuple of strings; aliases are alternate lookup values, not extra members. Members
+without explicit documentation have a readable description derived from their name. The
+`pretty` and `public` properties provide title-cased and lowercase forms of that name.
 
 Name and alias lookup strips surrounding whitespace, converts to lowercase, and replaces
 spaces with underscores. Exact value lookup takes precedence. Canonical values must be
@@ -86,11 +86,14 @@ Pass each persisted enum to `SQLEnum.map(Category, Status, ...)` on the declarat
 to use it in annotations without specifying `mapped_column(SQLEnum(...))` for every
 field.
 
-Nullable columns preserve `None`. Bind values are validated through the enum
-constructor, so ordinals and normalized names or aliases are accepted. Invalid ordinals
-raise `ValueError` during conversion. Choose ordinals carefully: changing them requires
-a data migration. `SQLEnum` doesn't create database constraints or migrations. It only
-accepts `PersistedOEnum` subclasses.
+Nullable columns preserve `None`. Bind values must be members of the configured enum
+class or `None`; raw ordinals, names, aliases, and unrelated enum members raise
+`TypeError` during bind conversion. SQLAlchemy wraps exceptions raised while processing
+bind parameters in `sqlalchemy.exc.StatementError`, with the original exception in its
+`orig` attribute. Reading an invalid database ordinal raises `ValueError` during result
+conversion. Choose ordinals carefully: changing them requires a data migration.
+`SQLEnum` doesn't create database constraints or migrations. It only accepts
+`PersistedOEnum` subclasses.
 
 ## Development setup
 

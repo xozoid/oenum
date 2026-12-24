@@ -4,7 +4,7 @@ requires = ["hatch-vcs>=0.5", "hatchling>=1.33.0"]
 
 [project]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "Operating System :: OS Independent",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.12",
@@ -22,11 +22,15 @@ name = "oenum"
 readme = "README.md"
 requires-python = ">=3.12"
 
+[project.urls]
+Issues = "https://github.com/xozoid/oenum/issues"
+Repository = "https://github.com/xozoid/oenum"
+
 [project.optional-dependencies]
 sqlalchemy = ["sqlalchemy>=2.0,<3"]
 
 [dependency-groups]
-coverage = ["coverage-isolate==0.2.0", { include-group = "test" }]
+coverage = ["coverage-isolate==0.3.0", { include-group = "test" }]
 dev = [
   "build==1.6.1",
   { include-group = "coverage" },
@@ -62,9 +66,6 @@ show_missing = true
 branch = true
 omit = ["oenum/_version.py"]
 source = ["oenum"]
-
-[tool.coverage-isolate.test-paths]
-"oenum/_enum.py" = "tests/test_enum.py"
 
 [tool.sync-with-uv.repo-to-package]
 "https://github.com/DetachHead/basedpyright-prek-mirror" = "basedpyright"

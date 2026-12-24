@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 
 def _is_persisted_enum(value: object) -> bool:
+    """Return whether a value is a persisted enum class."""
     return isinstance(value, type) and issubclass(value, PersistedOEnum)
 
 
@@ -55,7 +56,10 @@ class SQLEnum[EnumT: PersistedOEnum](TypeDecorator[EnumT]):
     def process_bind_param(self, value: EnumT | None, dialect: Dialect) -> int | None:
         if value is None:
             return None
-        return self.enum_class(value).value
+        if not isinstance(value, self.enum_class):
+            msg = f"bind value must be a {self.enum_class.__name__} member or None"
+            raise TypeError(msg)
+        return value.value
 
     @override
     def process_result_value(
