@@ -30,21 +30,13 @@ def define(
 
     Returns:
         An enum member declaration.
-
-    Raises:
-        TypeError: If an alias is not a string.
     """
-    values: Iterable[object] = (aliases,) if isinstance(aliases, str) else aliases
-    alias_values: set[str] = set()
-    for alias in cast("Iterable[object]", values):
-        if not isinstance(alias, str):
-            msg = "enum aliases must be strings"
-            raise TypeError(msg)
-        alias_values.add(alias)
+    if isinstance(aliases, str):
+        aliases = (aliases,)
     def_ = _Definition(
         value,
         doc,
-        frozenset(alias_values),
+        frozenset(aliases),
     )
     return cast("int", def_)
 
@@ -55,6 +47,9 @@ def _next_ordinal(start: int, last_values: list[object]) -> int:
         entry = item.value if isinstance(item, _Definition) else item
         if entry is None or isinstance(entry, auto):
             entry = max(previous, default=start - 1) + 1
+        if isinstance(entry, bool):
+            msg = "enum ordinals must not be booleans"
+            raise TypeError(msg)
         if not isinstance(entry, int):
             msg = "enum values must be integers"
             raise TypeError(msg)
@@ -87,8 +82,9 @@ class _EnumType(EnumType):
         **kwds: Any,
     ) -> _MetaT:
         definitions: dict[str, _Definition] = {}
-        # EnumType's prepared namespace tracks member names separately. Bypass its
-        # assignment hook to unwrap definitions without registering a member twice.
+        # Python 3.12 has no public member_names API. Rebuilding the namespace
+        # would rerun Enum's assignment hooks and potentially change auto() values;
+        # replace definitions in place without registering the names a second time.
         names: dict[str, object] = classdict.__dict__["_member_names"]
         namespace: dict[str, object] = classdict
         previous: list[object] = []
@@ -105,6 +101,9 @@ class _EnumType(EnumType):
                     resolved = _next_ordinal(1, previous)
                 dict[str, object].__setitem__(namespace, name, resolved)
                 value = resolved
+            if isinstance(value, bool):
+                msg = "enum ordinals must not be booleans"
+                raise TypeError(msg)
             if not isinstance(value, int):
                 msg = "enum values must be integers"
                 raise TypeError(msg)
@@ -132,6 +131,9 @@ def _configure(
             keys.extend(definition.aliases)
         for key in keys:
             normalized = _normalize(key)
+            if not normalized:
+                msg = f"empty enum alias in {enum_class.__name__}"
+                raise ValueError(msg)
             if normalized in lookup and lookup[normalized] is not member:
                 msg = f"ambiguous enum lookup {key!r} in {enum_class.__name__}"
                 raise ValueError(msg)

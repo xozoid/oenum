@@ -1,12 +1,8 @@
 from __future__ import annotations
 
 from enum import auto as stdlib_auto
-from typing import TYPE_CHECKING, cast
 
 import pytest
-
-if TYPE_CHECKING:
-    from collections.abc import Iterable
 
 from oenum import OEnum, PersistedOEnum, auto, define
 
@@ -119,6 +115,38 @@ def test_alias_collision_with_member_name() -> None:
             SECOND = 2
 
 
+@pytest.mark.parametrize("alias", ["", " \t\n "])
+def test_empty_normalized_alias_is_rejected(alias: str) -> None:
+    with pytest.raises(ValueError, match="empty enum alias"):
+
+        class InvalidAlias(OEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = define(1, aliases=alias)
+
+
+@pytest.mark.parametrize("base", [OEnum, PersistedOEnum])
+@pytest.mark.parametrize("value", [True, False])
+@pytest.mark.parametrize("wrapped", [True, False])
+def test_boolean_ordinals_are_rejected(
+    base: type[OEnum | PersistedOEnum],
+    value: bool,
+    wrapped: bool,
+) -> None:
+    with pytest.raises(TypeError, match="booleans"):
+
+        class InvalidBoolean(base):  # pyright: ignore[reportUnusedClass, reportGeneralTypeIssues, reportUntypedBaseClass]
+            FIRST = define(value) if wrapped else value
+
+
+@pytest.mark.parametrize("value", [True, False])
+@pytest.mark.parametrize("wrapped", [True, False])
+def test_boolean_before_auto_is_rejected(value: bool, wrapped: bool) -> None:
+    with pytest.raises(TypeError, match="booleans"):
+
+        class InvalidBeforeAuto(OEnum):  # pyright: ignore[reportUnusedClass]
+            FIRST = define(value) if wrapped else value
+            SECOND = auto()
+
+
 def test_non_integer_canonical_value_is_rejected() -> None:
     with pytest.raises(TypeError, match="integers"):
 
@@ -186,11 +214,6 @@ def test_automatic_ordinals_after_metadata(member: Mixed, value: int) -> None:
 
 def test_auto_is_standard_library_type() -> None:
     assert auto is stdlib_auto
-
-
-def test_alias_invalid_type() -> None:
-    with pytest.raises(TypeError, match="aliases must be strings"):
-        define(1, aliases=cast("Iterable[str]", (123,)))
 
 
 def test_auto_rejects_preceding_noninteger() -> None:
