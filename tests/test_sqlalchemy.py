@@ -8,6 +8,7 @@ import pytest
 pytest.importorskip("sqlalchemy")
 
 from sqlalchemy import bindparam, create_engine, select, text
+from sqlalchemy.exc import StatementError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
 
 from oenum import OEnum, PersistedOEnum, define
@@ -85,7 +86,9 @@ def cached_connection(
 ) -> Iterator[tuple[Connection, dict[object, object]]]:
     cache: dict[object, object] = {}
     with engine.connect().execution_options(compiled_cache=cache) as connection:
-        connection.execute(select(bindparam("value", 1, type_=SQLEnum(Category))))
+        connection.execute(
+            select(bindparam("value", Category.FRUIT, type_=SQLEnum(Category))),
+        )
         yield connection, cache
 
 
@@ -97,7 +100,7 @@ def test_python_type_is_configured_enum(sql_type: SQLEnum[Category]) -> None:
 
 @pytest.mark.parametrize(
     ("value", "expected"),
-    [(None, None), (Category.FRUIT, 1), (2, 2), ("produce", 1)],
+    [(None, None), (Category.FRUIT, 1), (Category.VEGETABLE, 2)],
 )
 def test_bind_converts_enum_values(
     sql_type: SQLEnum[Category],
@@ -110,12 +113,25 @@ def test_bind_converts_enum_values(
     assert result == expected
 
 
-def test_bind_rejects_invalid_ordinal(
+@pytest.mark.parametrize(
+    "value",
+    [1, 42, "produce", "FRUIT", True, 1.0, Other.FRUIT, StdEnum.FRUIT, Ordinary.FRUIT],
+)
+def test_bind_rejects_nonmembers(
     sql_type: SQLEnum[Category],
     engine: Engine,
+    value: object,
 ) -> None:
-    with pytest.raises(ValueError, match="42 is not a valid Category"):
-        sql_type.process_bind_param(cast("Category", 42), engine.dialect)
+    with pytest.raises(TypeError, match="bind value must be a Category member or None"):
+        sql_type.process_bind_param(cast("Category", value), engine.dialect)
+
+
+def test_sqlalchemy_wraps_bind_error(engine: Engine) -> None:
+    stmt = select(bindparam("value", 1, type_=SQLEnum(Category)))
+    with engine.connect() as connection, pytest.raises(StatementError) as exc_info:
+        connection.execute(stmt)
+
+    assert isinstance(exc_info.value.orig, TypeError)
 
 
 @pytest.mark.parametrize(("value", "expected"), [(None, None), (1, Category.FRUIT)])
@@ -167,7 +183,7 @@ def test_statement_cache_distinguishes_enum_classes(
     expected_entries: int,
 ) -> None:
     connection, cache = cached_connection
-    stmt = select(bindparam("value", 1, type_=SQLEnum(enum_class)))
+    stmt = select(bindparam("value", next(iter(enum_class)), type_=SQLEnum(enum_class)))
 
     connection.execute(stmt)
 

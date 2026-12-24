@@ -38,6 +38,8 @@ def define(
         doc,
         frozenset(aliases),
     )
+    # Enum type checkers infer members from an integer-valued declaration.
+    # The runtime declaration is replaced by the metaclass before class creation.
     return cast("int", def_)
 
 
@@ -138,7 +140,7 @@ def _configure(
                 msg = f"ambiguous enum lookup {key!r} in {enum_class.__name__}"
                 raise ValueError(msg)
             lookup[normalized] = member
-    setattr(enum_class, "_lookup", lookup)  # ruff: ignore[setattr-with-constant]
+    setattr(enum_class, "_Mixin__lookup", lookup)  # ruff: ignore[setattr-with-constant]
 
 
 class _Mixin:
@@ -147,7 +149,7 @@ class _Mixin:
         @property
         def name(self) -> str: ...
 
-        _lookup: ClassVar[dict[str, Self]]
+        __lookup: ClassVar[dict[str, Self]]
 
     @property
     def public(self) -> str:
@@ -162,7 +164,7 @@ class _Mixin:
     @classmethod
     def _missing_(cls, value: object) -> Self | None:
         if isinstance(value, str):
-            return cls._lookup.get(_normalize(value))
+            return cls.__lookup.get(_normalize(value))
         return None
 
 

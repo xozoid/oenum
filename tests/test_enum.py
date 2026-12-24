@@ -253,3 +253,12 @@ def test_persisted_enum_rejects_auto_in_define() -> None:
 
         class WrappedAutomatic(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
             FIRST = define(auto())
+
+
+def test_lookup_member_does_not_collide_with_internal_lookup() -> None:
+    class Lookup(OEnum):
+        _lookup = 1
+        OTHER = define(2, aliases="second")
+
+    assert Lookup("_lookup") is Lookup.__members__["_lookup"]
+    assert Lookup("second") is Lookup.OTHER
