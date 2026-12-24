@@ -14,15 +14,15 @@ dependencies = ["Example_Pkg==1.0", "loose>=2", "wild==3.*"]
 dev = ["dev-tool[extra]==4.5; python_version >= '3.12'"]
 """
 
-    pins, names = update_dependencies.collect_pins(text)
+    result = update_dependencies.collect_pins(text)
 
-    assert pins == {
+    assert result.pins == {
         "Example_Pkg==1.0": "Example_Pkg>=1.0",
         "dev-tool[extra]==4.5; python_version >= '3.12'": (
             "dev-tool[extra]>=4.5; python_version >= '3.12'"
         ),
     }
-    assert names == {
+    assert result.names == {
         "Example_Pkg==1.0": "example-pkg",
         "dev-tool[extra]==4.5; python_version >= '3.12'": "dev-tool",
     }

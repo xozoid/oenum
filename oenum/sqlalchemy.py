@@ -14,6 +14,7 @@ if TYPE_CHECKING:
 
 
 def _is_persisted_enum(value: object) -> bool:
+    """Return whether a value is a persisted enum class."""
     return isinstance(value, type) and issubclass(value, PersistedOEnum)
 
 

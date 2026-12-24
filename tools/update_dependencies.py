@@ -9,7 +9,7 @@ import shutil
 import subprocess  # ruff: ignore[suspicious-subprocess-import]
 import tomllib
 from pathlib import Path
-from typing import cast
+from typing import NamedTuple, cast
 
 
 def replace_requirements(text: str, replacements: dict[str, str]) -> str:
@@ -36,6 +36,11 @@ def replace_requirements(text: str, replacements: dict[str, str]) -> str:
 
 
 def _requirements(project: dict[str, object]) -> list[list[object]]:
+    """Collect dependency lists from project metadata.
+
+    Returns:
+        The dependency lists.
+    """
     project_data = cast("dict[str, object]", project["project"])
     collections = [cast("list[object]", project_data.get("dependencies", []))]
     optional = cast(
@@ -48,7 +53,14 @@ def _requirements(project: dict[str, object]) -> list[list[object]]:
     return collections
 
 
-def collect_pins(text: str) -> tuple[dict[str, str], dict[str, str]]:
+class PinCollection(NamedTuple):
+    """Represent relaxed pins and their normalized package names."""
+
+    pins: dict[str, str]
+    names: dict[str, str]
+
+
+def collect_pins(text: str) -> PinCollection:
     """Find exact pins and normalized package names indexed by requirement.
 
     Returns:
@@ -71,7 +83,7 @@ def collect_pins(text: str) -> tuple[dict[str, str], dict[str, str]]:
             name = re.sub(r"[-_.]+", "-", match[1].split("[", 1)[0]).lower()
             pins[requirement] = requirement.replace("==", ">=", 1)
             names[requirement] = name
-    return pins, names
+    return PinCollection(pins, names)
 
 
 def update_pins(text: str, replacements: dict[str, str]) -> str:
@@ -153,16 +165,16 @@ def main() -> None:
     completed = False
     try:
         text = original_manifest.decode("utf-8")
-        pins, names = collect_pins(text)
-        relaxed = update_pins(text, pins)
+        collection = collect_pins(text)
+        relaxed = update_pins(text, collection.pins)
         manifest.write_text(relaxed, encoding="utf-8")
         command = [uv, "lock"]
-        for name in sorted(set(names.values())):
+        for name in sorted(set(collection.names.values())):
             command.extend(["--upgrade-package", name])
         subprocess.run(command, cwd=root, check=True)  # ruff: ignore[subprocess-without-shell-equals-true]
         with lockfile.open("rb") as file:
             lock = tomllib.load(file)
-        exact = resolved_pins(lock["package"], pins, names)
+        exact = resolved_pins(lock["package"], collection.pins, collection.names)
         manifest.write_text(update_pins(relaxed, exact), encoding="utf-8")
         subprocess.run([uv, "lock"], cwd=root, check=True)  # ruff: ignore[subprocess-without-shell-equals-true]
         completed = True

@@ -21,27 +21,39 @@ if TYPE_CHECKING:
 
 
 class Category(PersistedOEnum):
+    """A persisted category with an alias."""
+
     FRUIT = define(1, aliases="produce")
     VEGETABLE = 2
 
 
 class Other(PersistedOEnum):
+    """A second persisted enum sharing an ordinal."""
+
     FRUIT = 1
 
 
 class Ordinary(OEnum):
+    """A non-persisted enum."""
+
     FRUIT = 1
 
 
 class StdEnum(IntEnum):
+    """A standard integer enum."""
+
     FRUIT = 1
 
 
 class Base(DeclarativeBase):
+    """Declarative base configured with enum mappings."""
+
     type_annotation_map = SQLEnum.map(Category, Other)
 
 
 class Item(Base):
+    """A row containing persisted enum values."""
+
     __tablename__ = "item"
 
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -52,11 +64,17 @@ class Item(Base):
 
 @pytest.fixture
 def sql_type() -> SQLEnum[Category]:
+    """Return the category SQL type."""
     return SQLEnum(Category)
 
 
 @pytest.fixture
 def engine() -> Iterator[Engine]:
+    """Provide an in-memory database engine.
+
+    Yields:
+        The database engine.
+    """
     engine = create_engine("sqlite://")
     yield engine
     engine.dispose()
@@ -64,6 +82,11 @@ def engine() -> Iterator[Engine]:
 
 @pytest.fixture
 def session(engine: Engine) -> Iterator[Session]:
+    """Provide a session with the test schema.
+
+    Yields:
+        The database session.
+    """
     Base.metadata.create_all(engine)
     with Session(engine) as session:
         yield session
@@ -71,6 +94,7 @@ def session(engine: Engine) -> Iterator[Session]:
 
 @pytest.fixture
 def stored_item(session: Session) -> None:
+    """Insert rows with known stored ordinals."""
     session.execute(
         text(
             "INSERT INTO item (id, category, optional_category, other) "
@@ -84,6 +108,11 @@ def stored_item(session: Session) -> None:
 def cached_connection(
     engine: Engine,
 ) -> Iterator[tuple[Connection, dict[object, object]]]:
+    """Provide a connection with a populated statement cache.
+
+    Yields:
+        The connection and its statement cache.
+    """
     cache: dict[object, object] = {}
     with engine.connect().execution_options(compiled_cache=cache) as connection:
         connection.execute(

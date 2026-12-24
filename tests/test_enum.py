@@ -8,6 +8,8 @@ from oenum import OEnum, PersistedOEnum, auto, define
 
 
 class Direction(OEnum):
+    """Example enum with automatic ordinals."""
+
     NORTH = auto()
     SOUTH = auto()
     EAST = auto()
@@ -15,6 +17,8 @@ class Direction(OEnum):
 
 
 class Category(PersistedOEnum):
+    """Example enum with explicit ordinals and aliases."""
+
     UNKNOWN = 0
     FRUIT = define(1, doc="Edible fruit.", aliases=("produce", "fresh fruit"))
     GREEN_BEAN = 2
@@ -91,6 +95,8 @@ def test_duplicate_canonical_values() -> None:
     with pytest.raises(ValueError, match="duplicate values"):
 
         class Duplicate(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare duplicate ordinals."""
+
             ONE = 1
             TWO = define(1, doc="different")
 
@@ -103,6 +109,8 @@ def test_ambiguous_normalized_aliases(left: str, right: str) -> None:
     with pytest.raises(ValueError, match="ambiguous"):
 
         class Ambiguous(OEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare ambiguous aliases."""
+
             FIRST = define(1, aliases=(left,))
             SECOND = define(2, aliases=(right,))
 
@@ -111,6 +119,8 @@ def test_alias_collision_with_member_name() -> None:
     with pytest.raises(ValueError, match="ambiguous"):
 
         class NameCollision(OEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare an alias that collides with a member name."""
+
             FIRST = define(1, aliases=("second",))
             SECOND = 2
 
@@ -120,6 +130,8 @@ def test_empty_normalized_alias_is_rejected(alias: str) -> None:
     with pytest.raises(ValueError, match="empty enum alias"):
 
         class InvalidAlias(OEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare an empty alias."""
+
             FIRST = define(1, aliases=alias)
 
 
@@ -134,6 +146,8 @@ def test_boolean_ordinals_are_rejected(
     with pytest.raises(TypeError, match="booleans"):
 
         class InvalidBoolean(base):  # pyright: ignore[reportUnusedClass, reportGeneralTypeIssues, reportUntypedBaseClass]
+            """Declare a boolean ordinal."""
+
             FIRST = define(value) if wrapped else value
 
 
@@ -143,6 +157,8 @@ def test_boolean_before_auto_is_rejected(value: bool, wrapped: bool) -> None:
     with pytest.raises(TypeError, match="booleans"):
 
         class InvalidBeforeAuto(OEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare a boolean before an automatic ordinal."""
+
             FIRST = define(value) if wrapped else value
             SECOND = auto()
 
@@ -151,11 +167,15 @@ def test_non_integer_canonical_value_is_rejected() -> None:
     with pytest.raises(TypeError, match="integers"):
 
         class Invalid(OEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare a non-integer ordinal."""
+
             FIRST = "first value"
 
 
 def test_redundant_alias_same_member() -> None:
     class Redundant(OEnum):
+        """Declare redundant aliases for one member."""
+
         FIRST = define(1, aliases=(" FIRST ", "first"))
 
     result = Redundant("FIRST")
@@ -191,6 +211,8 @@ def test_iteration_automatic_members() -> None:
 
 
 class Mixed(OEnum):
+    """Mix explicit and automatic ordinals."""
+
     FIRST = define(4, aliases="start")
     SECOND = auto()
     THIRD = define(doc="Third member")
@@ -214,6 +236,8 @@ def test_automatic_ordinals_after_metadata(member: Mixed, value: int) -> None:
 
 def test_implicit_definition_after_automatic_values() -> None:
     class RuntimeMixed(OEnum):
+        """Mix automatic declarations at runtime."""
+
         FIRST = auto()
         SECOND = define(doc="Second member")
         THIRD = auto()
@@ -230,6 +254,8 @@ def test_auto_rejects_preceding_noninteger() -> None:
     with pytest.raises(TypeError, match="integers"):
 
         class InvalidBeforeAuto(OEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare a non-integer before an automatic ordinal."""
+
             FIRST = "bad"
             SECOND = auto()
 
@@ -238,6 +264,8 @@ def test_persisted_enum_rejects_auto() -> None:
     with pytest.raises(TypeError, match="auto"):
 
         class AutomaticPersisted(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare an automatic persisted ordinal."""
+
             FIRST = auto()
 
 
@@ -245,6 +273,8 @@ def test_persisted_enum_rejects_implicit_define_value() -> None:
     with pytest.raises(TypeError, match=r"FIRST.*explicit ordinal"):
 
         class MissingOrdinal(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
+            """Declare a persisted member without an ordinal."""
+
             FIRST = define(doc="First")
 
 
@@ -252,13 +282,24 @@ def test_persisted_enum_rejects_auto_in_define() -> None:
     with pytest.raises(TypeError, match=r"FIRST.*explicit ordinal"):
 
         class WrappedAutomatic(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
+            """Wrap an automatic persisted ordinal in metadata."""
+
             FIRST = define(auto())
 
 
-def test_lookup_member_does_not_collide_with_internal_lookup() -> None:
-    class Lookup(OEnum):
-        _lookup = 1
-        OTHER = define(2, aliases="second")
+class Lookup(OEnum):
+    """Declare a member named like the internal lookup table."""
 
-    assert Lookup("_lookup") is Lookup.__members__["_lookup"]
-    assert Lookup("second") is Lookup.OTHER
+    _lookup = 1
+    OTHER = define(2, aliases="second")
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("_lookup", Lookup.__members__["_lookup"]), ("second", Lookup.OTHER)],
+)
+def test_lookup_member_does_not_collide_with_internal_lookup(
+    value: str,
+    expected: Lookup,
+) -> None:
+    assert Lookup(value) is expected

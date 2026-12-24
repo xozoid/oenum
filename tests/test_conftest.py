@@ -10,6 +10,8 @@ if TYPE_CHECKING:
 
 
 class CallableInstance:
+    """A callable without a function name."""
+
     def __call__(self) -> int:
         return 1
 

@@ -15,6 +15,8 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class _Definition:
+    """Hold an enum member's declaration and metadata."""
+
     value: int | auto | None
     doc: str | None
     aliases: frozenset[str]
@@ -44,6 +46,14 @@ def define(
 
 
 def _next_ordinal(start: int, last_values: list[object]) -> int:
+    """Resolve the next ordinal from preceding declarations.
+
+    Returns:
+        The next ordinal.
+
+    Raises:
+        TypeError: If a preceding ordinal is not an integer or is a boolean.
+    """
     previous: list[int] = []
     for item in last_values:
         entry = item.value if isinstance(item, _Definition) else item
@@ -60,6 +70,11 @@ def _next_ordinal(start: int, last_values: list[object]) -> int:
 
 
 def _reject_persisted_auto(name: str) -> int:
+    """Reject automatic ordinals for persisted members.
+
+    Raises:
+        TypeError: Always, because persisted ordinals must be explicit.
+    """
     msg = (
         f"PersistedOEnum member {name!r} requires an explicit ordinal; "
         "auto() is not allowed"
@@ -68,6 +83,11 @@ def _reject_persisted_auto(name: str) -> int:
 
 
 def _normalize(value: str) -> str:
+    """Normalize a name or alias for lookup.
+
+    Returns:
+        The normalized string.
+    """
     return value.strip().lower().replace(" ", "_")
 
 
@@ -75,6 +95,8 @@ _MetaT = TypeVar("_MetaT", bound="_EnumType")
 
 
 class _EnumType(EnumType):
+    """Resolve declarations and configure enum metadata at class creation."""
+
     @override
     def __new__(
         metacls: type[_MetaT],
@@ -119,6 +141,11 @@ def _configure(
     enum_class: type[StdEnum],
     definitions: dict[str, _Definition],
 ) -> None:
+    """Check uniqueness and install member documentation and lookup aliases.
+
+    Raises:
+        ValueError: If an alias is empty or ambiguous.
+    """
     unique(enum_class)
     lookup: dict[str, StdEnum] = {}
     for name, member in enum_class.__members__.items():
@@ -144,6 +171,8 @@ def _configure(
 
 
 class _Mixin:
+    """Provide member display names and normalized lookup."""
+
     if TYPE_CHECKING:
 
         @property
