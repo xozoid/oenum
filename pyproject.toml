@@ -22,6 +22,9 @@ name = "oenum"
 readme = "README.md"
 requires-python = ">=3.12"
 
+[project.optional-dependencies]
+sqlalchemy = ["sqlalchemy>=2.0,<3"]
+
 [dependency-groups]
 coverage = ["pytest-cov==7.1.0", { include-group = "test" }]
 dev = [
@@ -40,7 +43,7 @@ format = [
 lint = ["ruff==0.17.8"]
 prek = ["prek==0.6.1"]
 spell = ["codespell==2.4.3"]
-test = ["pytest==9.2.0"]
+test = ["pytest==9.2.0", "sqlalchemy==2.1.10"]
 types = ["basedpyright==1.40.2", { include-group = "test" }]
 
 [tool.basedpyright]

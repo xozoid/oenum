@@ -60,6 +60,38 @@ spaces with underscores. Exact value lookup takes precedence. Canonical values m
 unique, and ambiguous normalized names and aliases are rejected when the class is
 created. Unknown values raise `ValueError`.
 
+## SQLAlchemy integration
+
+Install the optional integration with `pip install "oenum[sqlalchemy]"`. `SQLEnum`
+stores a `PersistedOEnum` as an integer and returns enum members when reading rows:
+
+```python
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+from oenum.sqlalchemy import SQLEnum
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = SQLEnum.map(Category)
+
+
+class Item(Base):
+    __tablename__ = "item"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[Category]
+```
+
+Pass each persisted enum to `SQLEnum.map(Category, Status, ...)` on the declarative base
+to use it in annotations without specifying `mapped_column(SQLEnum(...))` for every
+field.
+
+Nullable columns preserve `None`. Bind values are validated through the enum
+constructor, so ordinals and normalized names or aliases are accepted. Invalid ordinals
+raise `ValueError` during conversion. Choose ordinals carefully: changing them requires
+a data migration. `SQLEnum` doesn't create database constraints or migrations. It only
+accepts `PersistedOEnum` subclasses.
+
 ## Development setup
 
 Install Git, Python 3.12 or later, [uv](https://docs.astral.sh/uv/), Node.js 24 or later

@@ -1,0 +1,234 @@
+from __future__ import annotations
+
+from enum import IntEnum
+from typing import TYPE_CHECKING, cast
+
+import pytest
+
+pytest.importorskip("sqlalchemy")
+
+from sqlalchemy import bindparam, create_engine, select, text
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+
+from oenum import OEnum, PersistedOEnum, define
+from oenum.sqlalchemy import SQLEnum
+
+if TYPE_CHECKING:
+    from collections.abc import Iterator
+
+    from sqlalchemy.engine import Connection, Engine
+
+
+class Category(PersistedOEnum):
+    FRUIT = define(1, aliases="produce")
+    VEGETABLE = 2
+
+
+class Other(PersistedOEnum):
+    FRUIT = 1
+
+
+class Ordinary(OEnum):
+    FRUIT = 1
+
+
+class StdEnum(IntEnum):
+    FRUIT = 1
+
+
+class Base(DeclarativeBase):
+    type_annotation_map = SQLEnum.map(Category, Other)
+
+
+class Item(Base):
+    __tablename__ = "item"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    category: Mapped[Category]
+    optional_category: Mapped[Category | None]
+    other: Mapped[Other]
+
+
+@pytest.fixture
+def sql_type() -> SQLEnum[Category]:
+    return SQLEnum(Category)
+
+
+@pytest.fixture
+def engine() -> Iterator[Engine]:
+    engine = create_engine("sqlite://")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def session(engine: Engine) -> Iterator[Session]:
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        yield session
+
+
+@pytest.fixture
+def stored_item(session: Session) -> None:
+    session.execute(
+        text(
+            "INSERT INTO item (id, category, optional_category, other) "
+            "VALUES (1, 1, 2, 1), (2, 2, NULL, 1)",
+        ),
+    )
+    session.commit()
+
+
+@pytest.fixture
+def cached_connection(
+    engine: Engine,
+) -> Iterator[tuple[Connection, dict[object, object]]]:
+    cache: dict[object, object] = {}
+    with engine.connect().execution_options(compiled_cache=cache) as connection:
+        connection.execute(select(bindparam("value", 1, type_=SQLEnum(Category))))
+        yield connection, cache
+
+
+def test_python_type_is_configured_enum(sql_type: SQLEnum[Category]) -> None:
+    result = sql_type.python_type
+
+    assert result is Category
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, None), (Category.FRUIT, 1), (2, 2), ("produce", 1)],
+)
+def test_bind_converts_enum_values(
+    sql_type: SQLEnum[Category],
+    engine: Engine,
+    value: object,
+    expected: int | None,
+) -> None:
+    result = sql_type.process_bind_param(cast("Category | None", value), engine.dialect)
+
+    assert result == expected
+
+
+def test_bind_rejects_invalid_ordinal(
+    sql_type: SQLEnum[Category],
+    engine: Engine,
+) -> None:
+    with pytest.raises(ValueError, match="42 is not a valid Category"):
+        sql_type.process_bind_param(cast("Category", 42), engine.dialect)
+
+
+@pytest.mark.parametrize(("value", "expected"), [(None, None), (1, Category.FRUIT)])
+def test_result_reconstructs_enum(
+    sql_type: SQLEnum[Category],
+    engine: Engine,
+    value: int | None,
+    expected: Category | None,
+) -> None:
+    result = sql_type.process_result_value(value, engine.dialect)
+
+    assert result is expected
+
+
+def test_result_rejects_invalid_ordinal(
+    sql_type: SQLEnum[Category],
+    engine: Engine,
+) -> None:
+    with pytest.raises(ValueError, match="42 is not a valid Category"):
+        sql_type.process_result_value(42, engine.dialect)
+
+
+@pytest.mark.parametrize("enum_class", [Ordinary, StdEnum, int, None])
+def test_rejects_other_types(enum_class: object) -> None:
+    with pytest.raises(TypeError, match="PersistedOEnum subclass"):
+        SQLEnum(cast("type[Category]", enum_class))
+
+
+@pytest.mark.parametrize("enum_class", [Category, Other])
+def test_annotation_map_configures_each_enum(enum_class: type[PersistedOEnum]) -> None:
+    mapping = SQLEnum.map(Category, Other)
+
+    assert mapping[enum_class].python_type is enum_class
+
+
+def test_annotation_map_without_enums_is_empty() -> None:
+    mapping = SQLEnum.map()
+
+    assert mapping == {}
+
+
+@pytest.mark.parametrize(
+    ("enum_class", "expected_entries"),
+    [(Category, 1), (Other, 2)],
+)
+def test_statement_cache_distinguishes_enum_classes(
+    cached_connection: tuple[Connection, dict[object, object]],
+    enum_class: type[PersistedOEnum],
+    expected_entries: int,
+) -> None:
+    connection, cache = cached_connection
+    stmt = select(bindparam("value", 1, type_=SQLEnum(enum_class)))
+
+    connection.execute(stmt)
+
+    assert len(cache) == expected_entries
+
+
+@pytest.mark.parametrize(
+    ("category", "expected"),
+    [(Category.FRUIT, 1), (Category.VEGETABLE, 2)],
+)
+def test_orm_persists_ordinal(
+    session: Session,
+    category: Category,
+    expected: int,
+) -> None:
+    session.add(Item(category=category, optional_category=None, other=Other.FRUIT))
+
+    session.flush()
+
+    assert session.execute(text("SELECT category FROM item")).scalar_one() == expected
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [(None, None), (Category.FRUIT, 1)],
+)
+def test_orm_persists_nullable_ordinal(
+    session: Session,
+    value: Category | None,
+    expected: int | None,
+) -> None:
+    session.add(
+        Item(category=Category.FRUIT, optional_category=value, other=Other.FRUIT),
+    )
+
+    session.flush()
+
+    assert (
+        session.execute(text("SELECT optional_category FROM item")).scalar_one()
+        == expected
+    )
+
+
+@pytest.mark.usefixtures("stored_item")
+@pytest.mark.parametrize(
+    ("item_id", "attribute", "expected"),
+    [
+        (1, "category", Category.FRUIT),
+        (1, "optional_category", Category.VEGETABLE),
+        (1, "other", Other.FRUIT),
+        (2, "category", Category.VEGETABLE),
+        (2, "optional_category", None),
+    ],
+)
+def test_orm_loads_enum(
+    session: Session,
+    item_id: int,
+    attribute: str,
+    expected: PersistedOEnum | None,
+) -> None:
+    item = session.get(Item, item_id)
+
+    assert item is not None
+    assert getattr(item, attribute) is expected
