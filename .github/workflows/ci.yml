@@ -34,7 +34,7 @@ jobs:
       - name: Resolve minimum runtime dependencies
         run: |
           uv venv --python 3.12 .venv-minimum
-          uv pip install --python .venv-minimum/bin/python --resolution lowest-direct .
+          uv pip install --python .venv-minimum/bin/python --resolution lowest-direct ".[sqlalchemy]"
           uv pip freeze --python .venv-minimum/bin/python > /tmp/minimum-constraints.txt
       - name: Install locked pytest
         run: |

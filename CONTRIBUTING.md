@@ -88,10 +88,10 @@ changes; the skill instructions remain unchanged.
 ## Pull requests and CI
 
 Open a pull request against `main`. CI keeps checks in separate jobs: pytest on Python
-3.12 through 3.15, pytest against the lowest compatible runtime dependencies on Python
-3.12, Ruff, `basedpyright`, formatting (Ruff, Prettier, `Taplo`, text file sorting),
-spelling, Vale, coverage, and wheel installation and import validation on each supported
-Python version. Run the relevant local commands and ensure CI passes. Update tests and
+3.12 through 3.15, pytest against the lowest compatible SQLAlchemy extra on Python 3.12,
+Ruff, `basedpyright`, formatting (Ruff, Prettier, `Taplo`, text file sorting), spelling,
+Vale, coverage, and wheel installation and import validation on each supported Python
+version. Run the relevant local commands and ensure CI passes. Update tests and
 documentation when behavior or contributor instructions change.
 
 ## Releases
