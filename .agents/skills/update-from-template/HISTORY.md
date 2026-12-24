@@ -2,7 +2,7 @@
 
 Template-Source: `xozoid/python-template`
 
-Template-Revision: `70707cf5461cab757f9f3274753c34f67880d4bd`
+Template-Revision: `7b94d5fe2b82b012bada2e4c548f928149a04583`
 
 The revision is the full upstream template commit last fully applied to this project. It
 is not a commit from the target repository. Adoption sets the initial revision to the
@@ -20,4 +20,7 @@ local adaptation accordingly. Do not treat a skip as permanent. After a successf
 migration, update the entry with its current disposition or remove it if it is resolved
 or no longer relevant.
 
-- None recorded.
+- `7b94d5fe2b82b012bada2e4c548f928149a04583`: Skipped the changes to
+  `.agents/skills/project-initialization/SKILL.md` and the template-specific setup and
+  command lists in `README.md`. This project has already been initialized and its README
+  directs contributors to `CONTRIBUTING.md`, which documents the new coverage check.

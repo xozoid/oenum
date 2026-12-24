@@ -26,7 +26,7 @@ requires-python = ">=3.12"
 sqlalchemy = ["sqlalchemy>=2.0,<3"]
 
 [dependency-groups]
-coverage = ["pytest-cov==7.1.0", { include-group = "test" }]
+coverage = ["coverage-isolate==0.2.0", { include-group = "test" }]
 dev = [
   "build==1.6.1",
   { include-group = "coverage" },
@@ -60,7 +60,11 @@ show_missing = true
 
 [tool.coverage.run]
 branch = true
+omit = ["oenum/_version.py"]
 source = ["oenum"]
+
+[tool.coverage-isolate.test-paths]
+"oenum/_enum.py" = "tests/test_enum.py"
 
 [tool.sync-with-uv.repo-to-package]
 "https://github.com/DetachHead/basedpyright-prek-mirror" = "basedpyright"

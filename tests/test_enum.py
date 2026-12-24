@@ -212,6 +212,16 @@ def test_automatic_ordinals_after_metadata(member: Mixed, value: int) -> None:
     assert member.value == value
 
 
+def test_implicit_definition_after_automatic_values() -> None:
+    class RuntimeMixed(OEnum):
+        FIRST = auto()
+        SECOND = define(doc="Second member")
+        THIRD = auto()
+        FOURTH = define(auto())
+
+    assert [member.value for member in RuntimeMixed] == [1, 2, 3, 4]
+
+
 def test_auto_is_standard_library_type() -> None:
     assert auto is stdlib_auto
 
