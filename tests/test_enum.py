@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from enum import auto as stdlib_auto
+from typing import assert_type
 
 import pytest
 
@@ -13,14 +14,14 @@ class Direction(OEnum):
     NORTH = auto()
     SOUTH = auto()
     EAST = auto()
-    WEST = define(doc="Where the Elves sailed.")
+    WEST = define(desc="Where the Elves sailed.")
 
 
 class Category(PersistedOEnum):
     """Example enum with explicit ordinals and aliases."""
 
     UNKNOWN = 0
-    FRUIT = define(1, doc="Edible fruit.", aliases=("produce", "fresh fruit"))
+    FRUIT = define(1, desc="Edible fruit.", aliases=("produce", "fresh fruit"))
     GREEN_BEAN = 2
     VEGETABLE = define(3, aliases="lettuce")
 
@@ -44,12 +45,105 @@ def test_value_explicit_member() -> None:
     assert Category.FRUIT.value == 1
 
 
-def test_doc_explicit_member() -> None:
-    assert Category.FRUIT.__doc__ == "Edible fruit."
+def test_desc_explicit_member() -> None:
+    assert Category.FRUIT.desc == "Edible fruit."
 
 
-def test_doc_generated_from_name() -> None:
-    assert Category.GREEN_BEAN.__doc__ == "Green bean"
+def test_desc_generated_from_name() -> None:
+    assert Category.GREEN_BEAN.desc == "Green bean"
+
+
+def test_all_descriptions_uses_public_names() -> None:
+    result = Category.all_descriptions()
+
+    assert_type(result, dict[str, str])
+    assert result == {
+        "unknown": "Unknown",
+        "fruit": "Edible fruit.",
+        "green_bean": "Green bean",
+        "vegetable": "Vegetable",
+    }
+    assert list(result) == [member.public for member in Category]
+
+
+def test_all_descriptions_with_explicit_false_uses_public_names() -> None:
+    result = Category.all_descriptions(raw_keys=False)
+
+    assert_type(result, dict[str, str])
+    assert result == {
+        "unknown": "Unknown",
+        "fruit": "Edible fruit.",
+        "green_bean": "Green bean",
+        "vegetable": "Vegetable",
+    }
+
+
+def test_all_descriptions_can_use_raw_member_keys() -> None:
+    result = Category.all_descriptions(raw_keys=True)
+
+    assert_type(result, dict[Category, str])
+    assert result == {
+        Category.UNKNOWN: "Unknown",
+        Category.FRUIT: "Edible fruit.",
+        Category.GREEN_BEAN: "Green bean",
+        Category.VEGETABLE: "Vegetable",
+    }
+    assert list(result) == list(Category)
+    assert all(isinstance(key, Category) for key in result)
+
+
+def test_all_descriptions_for_oenum_uses_public_names() -> None:
+    result = Direction.all_descriptions()
+
+    assert result == {
+        "north": "North",
+        "south": "South",
+        "east": "East",
+        "west": "Where the Elves sailed.",
+    }
+
+
+def test_all_descriptions_for_oenum_uses_raw_member_keys() -> None:
+    result = Direction.all_descriptions(raw_keys=True)
+
+    assert_type(result, dict[Direction, str])
+    assert result == {
+        Direction.NORTH: "North",
+        Direction.SOUTH: "South",
+        Direction.EAST: "East",
+        Direction.WEST: "Where the Elves sailed.",
+    }
+
+
+@pytest.mark.parametrize(
+    ("raw_keys", "expected_keys"),
+    [
+        (False, ["north", "south", "east", "west"]),
+        (True, [Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST]),
+    ],
+)
+def test_all_descriptions_with_runtime_flag(
+    raw_keys: bool,
+    expected_keys: list[str] | list[Direction],
+) -> None:
+    result = Direction.all_descriptions(raw_keys=raw_keys)
+
+    assert_type(result, dict[str, str] | dict[Direction, str])
+    assert list(result) == expected_keys
+    assert list(result.values()) == [
+        "North",
+        "South",
+        "East",
+        "Where the Elves sailed.",
+    ]
+
+
+@pytest.mark.parametrize("raw_keys", [False, True])
+def test_all_descriptions_for_empty_enum(raw_keys: bool) -> None:
+    class Empty(OEnum):
+        """An enum without members."""
+
+    assert Empty.all_descriptions(raw_keys=raw_keys) == {}
 
 
 def test_pretty_multiword_name() -> None:
@@ -98,7 +192,7 @@ def test_duplicate_canonical_values() -> None:
             """Declare duplicate ordinals."""
 
             ONE = 1
-            TWO = define(1, doc="different")
+            TWO = define(1, desc="different")
 
 
 @pytest.mark.parametrize(
@@ -189,8 +283,16 @@ def test_lookup_automatic_member_by_name() -> None:
     assert result is Direction.NORTH
 
 
-def test_doc_implicit_definition() -> None:
-    assert Direction.WEST.__doc__ == "Where the Elves sailed."
+def test_desc_implicit_definition() -> None:
+    assert Direction.WEST.desc == "Where the Elves sailed."
+
+
+def test_doc_explicit_member_remains_available_through_dunder_doc() -> None:
+    assert Category.FRUIT.__doc__ == "Edible fruit."
+
+
+def test_doc_generated_from_name_remains_available_through_dunder_doc() -> None:
+    assert Category.GREEN_BEAN.__doc__ == "Green bean"
 
 
 def test_auto_values_are_unique() -> None:
@@ -215,7 +317,7 @@ class Mixed(OEnum):
 
     FIRST = define(4, aliases="start")
     SECOND = auto()
-    THIRD = define(doc="Third member")
+    THIRD = define(desc="Third member")
     FOURTH = auto()
     FIFTH = define(auto(), aliases="last")
 
@@ -239,7 +341,7 @@ def test_implicit_definition_after_automatic_values() -> None:
         """Mix automatic declarations at runtime."""
 
         FIRST = auto()
-        SECOND = define(doc="Second member")
+        SECOND = define(desc="Second member")
         THIRD = auto()
         FOURTH = define(auto())
 
@@ -275,7 +377,7 @@ def test_persisted_enum_rejects_implicit_define_value() -> None:
         class MissingOrdinal(PersistedOEnum):  # pyright: ignore[reportUnusedClass]
             """Declare a persisted member without an ordinal."""
 
-            FIRST = define(doc="First")
+            FIRST = define(desc="First")
 
 
 def test_persisted_enum_rejects_auto_in_define() -> None:

@@ -5,8 +5,9 @@ import pytest
 from tools import update_dependencies
 
 
-def test_collect_pins_finds_exact_dependencies_only() -> None:
-    text = """\
+@pytest.fixture
+def pinned_dependencies() -> str:
+    return """\
 [project]
 dependencies = ["Example_Pkg==1.0", "loose>=2", "wild==3.*"]
 
@@ -14,7 +15,9 @@ dependencies = ["Example_Pkg==1.0", "loose>=2", "wild==3.*"]
 dev = ["dev-tool[extra]==4.5; python_version >= '3.12'"]
 """
 
-    result = update_dependencies.collect_pins(text)
+
+def test_collect_pins_finds_exact_dependencies_only(pinned_dependencies: str) -> None:
+    result = update_dependencies.collect_pins(pinned_dependencies)
 
     assert result.pins == {
         "Example_Pkg==1.0": "Example_Pkg>=1.0",
@@ -22,6 +25,11 @@ dev = ["dev-tool[extra]==4.5; python_version >= '3.12'"]
             "dev-tool[extra]>=4.5; python_version >= '3.12'"
         ),
     }
+
+
+def test_collect_pins_normalizes_package_names(pinned_dependencies: str) -> None:
+    result = update_dependencies.collect_pins(pinned_dependencies)
+
     assert result.names == {
         "Example_Pkg==1.0": "example-pkg",
         "dev-tool[extra]==4.5; python_version >= '3.12'": "dev-tool",

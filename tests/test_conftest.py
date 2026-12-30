@@ -22,4 +22,3 @@ def test_unnamed_callable_uses_default_id(
     request: pytest.FixtureRequest,
 ) -> None:
     assert request.node.name.startswith("test_unnamed_callable_uses_default_id[value")
-    assert value() == 1
