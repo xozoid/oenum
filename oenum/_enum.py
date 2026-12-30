@@ -6,7 +6,17 @@ from dataclasses import dataclass
 from enum import Enum as StdEnum
 from enum import EnumType, auto, unique
 from enum import IntEnum as StdIntEnum
-from typing import TYPE_CHECKING, Any, ClassVar, Self, TypeVar, cast, override
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    ClassVar,
+    Literal,
+    Self,
+    TypeVar,
+    cast,
+    overload,
+    override,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -18,17 +28,17 @@ class _Definition:
     """Hold an enum member's declaration and metadata."""
 
     value: int | auto | None
-    doc: str | None
+    desc: str | None
     aliases: frozenset[str]
 
 
 def define(
     value: int | auto | None = None,
     *,
-    doc: str | None = None,
+    desc: str | None = None,
     aliases: str | Iterable[str] = (),
 ) -> int:
-    """Declare an ordinal with optional documentation and lookup aliases.
+    """Declare an ordinal with an optional description and lookup aliases.
 
     Returns:
         An enum member declaration.
@@ -37,7 +47,7 @@ def define(
         aliases = (aliases,)
     def_ = _Definition(
         value,
-        doc,
+        desc,
         frozenset(aliases),
     )
     # Enum type checkers infer members from an integer-valued declaration.
@@ -141,7 +151,7 @@ def _configure(
     enum_class: type[StdEnum],
     definitions: dict[str, _Definition],
 ) -> None:
-    """Check uniqueness and install member documentation and lookup aliases.
+    """Check uniqueness and install member descriptions and lookup aliases.
 
     Raises:
         ValueError: If an alias is empty or ambiguous.
@@ -151,8 +161,8 @@ def _configure(
     for name, member in enum_class.__members__.items():
         definition = definitions.get(name)
         member.__doc__ = (
-            definition.doc
-            if definition is not None and definition.doc is not None
+            definition.desc
+            if definition is not None and definition.desc is not None
             else name.replace("_", " ").capitalize()
         )
         keys: list[str] = [name]
@@ -189,6 +199,43 @@ class _Mixin:
     def pretty(self) -> str:
         """The title-cased member name with spaces."""
         return self.name.replace("_", " ").title()
+
+    @property
+    def desc(self) -> str:
+        """The member description."""
+        return cast("str", self.__doc__)
+
+    @overload
+    @classmethod
+    def all_descriptions(
+        cls,
+        *,
+        raw_keys: Literal[False] = False,
+    ) -> dict[str, str]: ...
+
+    @overload
+    @classmethod
+    def all_descriptions(cls, *, raw_keys: Literal[True]) -> dict[Self, str]: ...
+
+    @classmethod
+    def all_descriptions(
+        cls,
+        *,
+        raw_keys: bool = False,
+    ) -> dict[str, str] | dict[Self, str]:
+        """Return every member's description, keyed by public name by default.
+
+        Args:
+            raw_keys: Use enum members as keys instead of their public names.
+
+        Returns:
+            A mapping from each member's public name or member object to its
+            description.
+        """
+        members = cast("Iterable[Self]", cls)
+        if raw_keys:
+            return {member: member.desc for member in members}
+        return {member.public: member.desc for member in members}
 
     @classmethod
     def _missing_(cls, value: object) -> Self | None:
