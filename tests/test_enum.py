@@ -53,6 +53,59 @@ def test_desc_generated_from_name() -> None:
     assert Category.GREEN_BEAN.desc == "Green bean"
 
 
+def test_heading_generated_from_name() -> None:
+    assert Category.GREEN_BEAN.heading == "Green bean"
+
+
+def test_heading_sentence_cases_pretty_name_and_preserves_acronyms() -> None:
+    class PrettyNames(OEnum):
+        """Declare members with custom pretty names."""
+
+        API_SETTINGS = 1
+        MANAGE_API_KEYS = 2
+        ALL_CAPS = 3
+
+        @property
+        def pretty(self) -> str:
+            return {
+                "API_SETTINGS": "API Settings",
+                "MANAGE_API_KEYS": "Manage API Keys",
+                "ALL_CAPS": "ALL CAPS",
+            }[self.name]
+
+    assert PrettyNames.API_SETTINGS.heading == "API settings"
+    assert PrettyNames.MANAGE_API_KEYS.heading == "Manage API keys"
+    assert PrettyNames.ALL_CAPS.heading == "ALL CAPS"
+
+
+def test_heading_preserves_explicit_acronym_and_is_independent_of_desc() -> None:
+    class Settings(OEnum):
+        """Declare settings labels."""
+
+        API_KEY = define(desc="Credential used by the service.", heading="API key")
+
+    assert Settings.API_KEY.heading == "API key"
+    assert Settings.API_KEY.desc == "Credential used by the service."
+
+
+def test_heading_is_available_on_persisted_enum() -> None:
+    class SettingState(PersistedOEnum):
+        """Declare persisted settings labels."""
+
+        API_KEY = define(1, heading="API key")
+
+    assert SettingState.API_KEY.heading == "API key"
+
+
+def test_empty_heading_override_is_preserved() -> None:
+    class HiddenHeading(OEnum):
+        """Declare a member with an intentionally empty heading."""
+
+        ITEM = define(heading="")
+
+    assert not HiddenHeading.ITEM.heading
+
+
 def test_all_descriptions_uses_public_names() -> None:
     result = Category.all_descriptions()
 

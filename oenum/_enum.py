@@ -29,6 +29,7 @@ class _Definition:
 
     value: int | auto | None
     desc: str | None
+    heading: str | None
     aliases: frozenset[str]
 
 
@@ -36,9 +37,10 @@ def define(
     value: int | auto | None = None,
     *,
     desc: str | None = None,
+    heading: str | None = None,
     aliases: str | Iterable[str] = (),
 ) -> int:
-    """Declare an ordinal with an optional description and lookup aliases.
+    """Declare an ordinal with optional description, heading, and aliases.
 
     Returns:
         An enum member declaration.
@@ -48,6 +50,7 @@ def define(
     def_ = _Definition(
         value,
         desc,
+        heading,
         frozenset(aliases),
     )
     # Enum type checkers infer members from an integer-valued declaration.
@@ -143,27 +146,30 @@ class _EnumType(EnumType):
                 raise TypeError(msg)
             previous.append(value)
         enum_class = super().__new__(metacls, cls, bases, classdict, **kwds)
-        _configure(cast("type[StdEnum]", enum_class), definitions)
+        _configure(cast("type[OEnum]", enum_class), definitions)
         return enum_class
 
 
-def _configure(
-    enum_class: type[StdEnum],
+def _configure[T: OEnum](
+    enum_class: type[T],
     definitions: dict[str, _Definition],
 ) -> None:
-    """Check uniqueness and install member descriptions and lookup aliases.
+    """Check uniqueness and install member metadata and lookup aliases.
 
     Raises:
         ValueError: If an alias is empty or ambiguous.
     """
     unique(enum_class)
-    lookup: dict[str, StdEnum] = {}
+    lookup: dict[str, T] = {}
     for name, member in enum_class.__members__.items():
         definition = definitions.get(name)
         member.__doc__ = (
             definition.desc
             if definition is not None and definition.desc is not None
             else name.replace("_", " ").capitalize()
+        )
+        member._oe_heading_override = (  # ruff: ignore[private-member-access]
+            definition.heading if definition is not None else None
         )
         keys: list[str] = [name]
         if definition is not None:
@@ -177,7 +183,7 @@ def _configure(
                 msg = f"ambiguous enum lookup {key!r} in {enum_class.__name__}"
                 raise ValueError(msg)
             lookup[normalized] = member
-    setattr(enum_class, "_Mixin__lookup", lookup)  # ruff: ignore[setattr-with-constant]
+    enum_class._oe_lookup = lookup  # ruff: ignore[private-member-access]
 
 
 class _Mixin:
@@ -188,7 +194,8 @@ class _Mixin:
         @property
         def name(self) -> str: ...
 
-        __lookup: ClassVar[dict[str, Self]]
+        _oe_lookup: ClassVar[dict[str, Self]]
+        _oe_heading_override: str | None
 
     @property
     def public(self) -> str:
@@ -204,6 +211,17 @@ class _Mixin:
     def desc(self) -> str:
         """The member description."""
         return cast("str", self.__doc__)
+
+    @property
+    def heading(self) -> str:
+        """The sentence-cased pretty name or its explicit heading."""
+        if self._oe_heading_override is not None:
+            return self._oe_heading_override
+        words = [
+            word if word.isupper() else word.lower() for word in self.pretty.split()
+        ]
+        heading = " ".join(words)
+        return heading[:1].upper() + heading[1:]
 
     @overload
     @classmethod
@@ -240,7 +258,7 @@ class _Mixin:
     @classmethod
     def _missing_(cls, value: object) -> Self | None:
         if isinstance(value, str):
-            return cls.__lookup.get(_normalize(value))
+            return cls._oe_lookup.get(_normalize(value))
         return None
 
 

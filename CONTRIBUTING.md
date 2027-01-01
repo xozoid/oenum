@@ -52,6 +52,11 @@ respect Git's ignore rules. The lint script syncs Vale styles before checking, s
 needs network access. `tools/formatters.sh` runs Ruff format, Prettier, `Taplo`, and
 sorts `.txt` files. These scripts apply formatting changes; review the resulting diff.
 
+Ruff owns lint diagnostics shared with `basedpyright`. The overrides in `pyproject.toml`
+identify the corresponding Ruff rules; `basedpyright` keeps strict type checking
+enabled. Configure lint exceptions through Ruff so its per-file ignores and inline
+suppressions apply consistently.
+
 `uv run prek run --all-files` runs the configured hooks against all files. The hooks
 include Ruff lint and format, `codespell`, `Taplo`, `basedpyright`, `.txt` sorting,
 standard file checks, Vale, and Prettier. `tools/env.sh` installs the Git hooks so

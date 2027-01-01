@@ -35,6 +35,7 @@ class Category(PersistedOEnum):
     )
     GREEN_BEAN = 2
     VEGETABLE = define(3, aliases="lettuce")
+    API = define(4, heading="API settings")
 
 
 assert Category("produce") is Category.FRUIT
@@ -44,7 +45,9 @@ assert Category.FRUIT.pretty == "Fruit"
 assert Category.FRUIT.public == "fruit"
 assert Category.GREEN_BEAN.__doc__ == "Green bean"
 assert Category.GREEN_BEAN.pretty == "Green Bean"
+assert Category.GREEN_BEAN.heading == "Green bean"
 assert Category.GREEN_BEAN.public == "green_bean"
+assert Category.API.heading == "API settings"
 ```
 
 `OEnum` and `PersistedOEnum` use integer ordinals; booleans aren't allowed as ordinals.
@@ -54,7 +57,10 @@ adds an optional member description and lookup aliases. An alias can be a string
 tuple of strings; aliases are alternate lookup values, not extra members. Members
 without an explicit description have a readable description derived from their name. The
 `desc` property returns that description, while `pretty` and `public` provide
-title-cased and lowercase forms of the name.
+title-cased and lowercase forms of the name. The `heading` property defaults to the
+sentence-cased `pretty` value, preserving words that are already all caps. Pass
+`heading=` to `define()` to set it explicitly; the supplied text is preserved verbatim.
+Headings are independent of descriptions and can be customized separately from `pretty`.
 
 Use `all_descriptions()` to get a dictionary of public names and descriptions, in member
 declaration order. Pass `raw_keys=True` to use enum members as keys instead. Lookup
