@@ -27,7 +27,7 @@ Issues = "https://github.com/xozoid/oenum/issues"
 Repository = "https://github.com/xozoid/oenum"
 
 [project.optional-dependencies]
-sqlalchemy = ["sqlalchemy>=2.0,<3"]
+sqlalchemy = ["sqlalchemy-kit>=0.2.0", "sqlalchemy>=2.0.33,<3"]
 
 [dependency-groups]
 coverage = ["coverage-isolate==0.3.0", { include-group = "test" }]
@@ -47,7 +47,7 @@ format = [
 lint = ["ruff==0.17.8"]
 prek = ["prek==0.6.2"]
 spell = ["codespell==2.4.3"]
-test = ["pytest==9.2.0", "sqlalchemy==2.1.10"]
+test = ["pytest==9.2.0", "sqlalchemy-kit==0.2.0", "sqlalchemy==2.1.10"]
 types = ["basedpyright==1.40.3", { include-group = "test" }]
 
 [tool.basedpyright]

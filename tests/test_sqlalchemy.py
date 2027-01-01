@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, cast
 import pytest
 
 pytest.importorskip("sqlalchemy")
+pytest.importorskip("sqlalchemy_kit")
 
 from sqlalchemy import bindparam, create_engine, select, text
 from sqlalchemy.exc import StatementError
@@ -18,6 +19,7 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
     from sqlalchemy.engine import Connection, Engine
+    from sqlalchemy_kit.types import SQLEnum as KitSQLEnum
 
 
 class Category(PersistedOEnum):
@@ -151,7 +153,7 @@ def test_bind_rejects_nonmembers(
     engine: Engine,
     value: object,
 ) -> None:
-    with pytest.raises(TypeError, match="bind value must be a Category member or None"):
+    with pytest.raises(TypeError, match="SQLEnum requires a Category member"):
         sql_type.process_bind_param(cast("Category", value), engine.dialect)
 
 
@@ -190,16 +192,44 @@ def test_rejects_other_types(enum_class: object) -> None:
 
 
 @pytest.mark.parametrize("enum_class", [Category, Other])
-def test_annotation_map_configures_each_enum(enum_class: type[PersistedOEnum]) -> None:
+def test_annotation_map_configures_each_enum(
+    enum_class: type[Category | Other],
+) -> None:
     mapping = SQLEnum.map(Category, Other)
+    sql_type = mapping[enum_class]
 
-    assert mapping[enum_class].python_type is enum_class
+    assert isinstance(sql_type, SQLEnum)
+    assert sql_type.python_type is enum_class
+    assert sql_type.enum_class is enum_class
 
 
 def test_annotation_map_without_enums_is_empty() -> None:
-    mapping = SQLEnum.map()
+    mapping: dict[type[PersistedOEnum], KitSQLEnum[PersistedOEnum]] = SQLEnum.map()
 
     assert mapping == {}
+
+
+@pytest.mark.parametrize("enum_class", [Ordinary, StdEnum, int, None])
+def test_annotation_map_rejects_other_types(enum_class: object) -> None:
+    with pytest.raises(TypeError, match="PersistedOEnum subclass"):
+        SQLEnum.map(cast("type[Category]", enum_class))
+
+
+def test_constructor_preserves_enum_class_keyword_and_property() -> None:
+    sql_type = SQLEnum(enum_class=Category)
+
+    assert sql_type.enum_class is Category
+    assert sql_type.python_type is Category
+
+
+def test_comparison_rejects_unrelated_enum() -> None:
+    with pytest.raises(TypeError, match="cannot compare Category with Other"):
+        _ = Item.category == Other.FRUIT
+
+
+def test_arithmetic_is_unsupported() -> None:
+    with pytest.raises(NotImplementedError, match="SQLEnum does not support add"):
+        _ = Item.category + 1
 
 
 @pytest.mark.parametrize(

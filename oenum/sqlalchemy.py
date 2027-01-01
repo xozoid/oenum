@@ -1,16 +1,13 @@
-"""SQLAlchemy type for persisted enums."""
+"""SQLAlchemy type adapter for persisted enums."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, override
+from enum import IntEnum, StrEnum
+from typing import cast, override
 
-from sqlalchemy import Integer
-from sqlalchemy.types import TypeDecorator
+from sqlalchemy_kit.types import SQLEnum as KitSQLEnum
 
 from oenum import PersistedOEnum
-
-if TYPE_CHECKING:
-    from sqlalchemy.engine import Dialect
 
 
 def _is_persisted_enum(value: object) -> bool:
@@ -18,10 +15,24 @@ def _is_persisted_enum(value: object) -> bool:
     return isinstance(value, type) and issubclass(value, PersistedOEnum)
 
 
-class SQLEnum[EnumT: PersistedOEnum](TypeDecorator[EnumT]):
-    """Store a PersistedOEnum member as its integer ordinal."""
+def _persisted_class(value: object) -> type[PersistedOEnum]:
+    """Validate and return a persisted enum class.
 
-    impl = Integer
+    Returns:
+        The persisted enum class.
+
+    Raises:
+        TypeError: If the class is not a PersistedOEnum subclass.
+    """
+    if not _is_persisted_enum(value):
+        msg = "enum_class must be a PersistedOEnum subclass"
+        raise TypeError(msg)
+    return cast("type[PersistedOEnum]", value)
+
+
+class SQLEnum[EnumT: PersistedOEnum](KitSQLEnum[EnumT]):
+    """Store a PersistedOEnum member using sqlalchemy-kit enum handling."""
+
     cache_ok = True
 
     def __init__(self, enum_class: type[EnumT]) -> None:
@@ -33,40 +44,21 @@ class SQLEnum[EnumT: PersistedOEnum](TypeDecorator[EnumT]):
         if not _is_persisted_enum(enum_class):
             msg = "enum_class must be a PersistedOEnum subclass"
             raise TypeError(msg)
-        self.enum_class = enum_class
-        super().__init__()
+        self.enum_class: type[EnumT] = enum_class
+        super().__init__(enum_class)
 
     @staticmethod
-    def map(
-        *enum_classes: type[PersistedOEnum],
-    ) -> dict[type[PersistedOEnum], SQLEnum[PersistedOEnum]]:
-        """Build a SQLAlchemy type annotation map for persisted enum classes.
+    @override
+    def map[MapEnumT: IntEnum | StrEnum](
+        *enum_classes: type[MapEnumT],
+    ) -> dict[type[MapEnumT], KitSQLEnum[MapEnumT]]:
+        """Build a SQLAlchemy annotation map for persisted enum classes.
 
         Returns:
-            A mapping from each enum class to its SQLAlchemy type.
+            A map from each persisted enum class to its adapter type.
         """
-        return {enum_class: SQLEnum(enum_class) for enum_class in enum_classes}
-
-    @property
-    @override
-    def python_type(self) -> type[EnumT]:
-        return self.enum_class
-
-    @override
-    def process_bind_param(self, value: EnumT | None, dialect: Dialect) -> int | None:
-        if value is None:
-            return None
-        if not isinstance(value, self.enum_class):
-            msg = f"bind value must be a {self.enum_class.__name__} member or None"
-            raise TypeError(msg)
-        return value.value
-
-    @override
-    def process_result_value(
-        self,
-        value: int | None,
-        dialect: Dialect,
-    ) -> EnumT | None:
-        if value is None:
-            return None
-        return self.enum_class(value)
+        mapping: dict[type[PersistedOEnum], KitSQLEnum[PersistedOEnum]] = {}
+        for candidate in enum_classes:
+            persisted_class = _persisted_class(candidate)
+            mapping[persisted_class] = SQLEnum(persisted_class)
+        return cast("dict[type[MapEnumT], KitSQLEnum[MapEnumT]]", mapping)
