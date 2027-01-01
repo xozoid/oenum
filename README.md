@@ -80,8 +80,10 @@ created. Unknown values raise `ValueError`.
 
 ## SQLAlchemy integration
 
-Install the optional integration with `pip install "oenum[sqlalchemy]"`. `SQLEnum`
-stores a `PersistedOEnum` as an integer and returns enum members when reading rows:
+Install the optional integration with `pip install "oenum[sqlalchemy]"`, which installs
+sqlalchemy-kit and SQLAlchemy. `SQLEnum` adapts sqlalchemy-kit's enum type, restricting
+it to `PersistedOEnum` subclasses. It stores integer ordinals and returns enum members
+when reading rows:
 
 ```python
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -112,6 +114,16 @@ bind parameters in `sqlalchemy.exc.StatementError`, with the original exception 
 conversion. Choose ordinals carefully: changing them requires a data migration.
 `SQLEnum` doesn't create database constraints or migrations. It only accepts
 `PersistedOEnum` subclasses.
+
+SQL expressions follow sqlalchemy-kit's enum operator rules: comparisons, membership,
+ranges, ordering, distinctness, and null checks are supported. Arithmetic is rejected,
+as are comparisons between unrelated enum classes. Parse names and aliases with the enum
+class before passing members to database operations.
+
+Applications already using sqlalchemy-kit can pass `PersistedOEnum` subclasses directly
+to `sqlalchemy_kit.types.SQLEnum` and its `.map()` helper. sqlalchemy-kit's type also
+accepts ordinary `IntEnum` and `StrEnum` classes; oenum's adapter keeps the explicit
+persisted-ordinal requirement.
 
 ## Development setup
 

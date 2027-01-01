@@ -203,6 +203,7 @@ source = { editable = "." }
 [package.optional-dependencies]
 sqlalchemy = [
     { name = "sqlalchemy" },
+    { name = "sqlalchemy-kit" },
 ]
 
 [package.dev-dependencies]
@@ -210,6 +211,7 @@ coverage = [
     { name = "coverage-isolate" },
     { name = "pytest" },
     { name = "sqlalchemy" },
+    { name = "sqlalchemy-kit" },
 ]
 dev = [
     { name = "basedpyright" },
@@ -220,6 +222,7 @@ dev = [
     { name = "pytest" },
     { name = "ruff" },
     { name = "sqlalchemy" },
+    { name = "sqlalchemy-kit" },
     { name = "taplo" },
 ]
 format = [
@@ -239,15 +242,20 @@ spell = [
 test = [
     { name = "pytest" },
     { name = "sqlalchemy" },
+    { name = "sqlalchemy-kit" },
 ]
 types = [
     { name = "basedpyright" },
     { name = "pytest" },
     { name = "sqlalchemy" },
+    { name = "sqlalchemy-kit" },
 ]
 
 [package.metadata]
-requires-dist = [{ name = "sqlalchemy", marker = "extra == 'sqlalchemy'", specifier = ">=2.0,<3" }]
+requires-dist = [
+    { name = "sqlalchemy", marker = "extra == 'sqlalchemy'", specifier = ">=2.0.33,<3" },
+    { name = "sqlalchemy-kit", marker = "extra == 'sqlalchemy'", specifier = ">=0.2.0" },
+]
 provides-extras = ["sqlalchemy"]
 
 [package.metadata.requires-dev]
@@ -255,6 +263,7 @@ coverage = [
     { name = "coverage-isolate", specifier = "==0.3.0" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
+    { name = "sqlalchemy-kit", specifier = "==0.2.0" },
 ]
 dev = [
     { name = "basedpyright", specifier = "==1.40.3" },
@@ -265,6 +274,7 @@ dev = [
     { name = "pytest", specifier = "==9.2.0" },
     { name = "ruff", specifier = "==0.17.8" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
+    { name = "sqlalchemy-kit", specifier = "==0.2.0" },
     { name = "taplo", specifier = "==0.9.3" },
 ]
 format = [
@@ -278,11 +288,13 @@ spell = [{ name = "codespell", specifier = "==2.4.3" }]
 test = [
     { name = "pytest", specifier = "==9.2.0" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
+    { name = "sqlalchemy-kit", specifier = "==0.2.0" },
 ]
 types = [
     { name = "basedpyright", specifier = "==1.40.3" },
     { name = "pytest", specifier = "==9.2.0" },
     { name = "sqlalchemy", specifier = "==2.1.10" },
+    { name = "sqlalchemy-kit", specifier = "==0.2.0" },
 ]
 
 [[package]]
@@ -464,6 +476,18 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/b5/9d/5866c82d67677126c3d541878f58ee21151ee01bd99585580a6adb400037/sqlalchemy-2.1.10-cp315-cp315t-win_amd64.whl", hash = "sha256:e8d45e7c12e66b4c17e3d34b70ff4c9ef3531c23030d3217f01f21e0bdf673c3", size = 2526949, upload-time = "2026-12-04T22:42:17.798Z" },
     { url = "https://files.pythonhosted.org/packages/39/9d/cddccf6c6c9118d0307ab43feacef8aad9160a5a76b3e893eaff787cffbe/sqlalchemy-2.1.10-cp315-cp315t-win_arm64.whl", hash = "sha256:1be67991475d13a06bb05aa3a4405416a691381d44e5fdfe8dd5f611ba40925d", size = 2448556, upload-time = "2026-12-04T23:16:17.942Z" },
     { url = "https://files.pythonhosted.org/packages/1d/b2/f7d6a749946b0e032f322f2fa8088084717b5a1aa75432bd9496f2f58518/sqlalchemy-2.1.10-py3-none-any.whl", hash = "sha256:36e0fa81c6913ea27d3d7785a9ee93e3d136563cb70b24b87286de3cd37cf12c", size = 2077325, upload-time = "2026-12-04T22:30:00.48Z" },
+]
+
+[[package]]
+name = "sqlalchemy-kit"
+version = "0.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "sqlalchemy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/a2/c5/050b6f55fc95f02e21d53b31943a82beb48a985f9d9fdd2d9a90742fa1f4/sqlalchemy_kit-0.2.0.tar.gz", hash = "sha256:69eff9f9fe280fed6f2a5121685d5239dfe5ad12db972ac2698e552c6acc7d1f", size = 115004, upload-time = "2026-12-31T05:52:42.999Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/7f/2c/6b7f9b970cda6d62691064be52afb4e1a83ecbe2d919556cd8d0a0fff742/sqlalchemy_kit-0.2.0-py3-none-any.whl", hash = "sha256:dc75946d7ba968aad80e19bea1c7bc95287fa95b9293299903c17e051fbdeb9c", size = 35168, upload-time = "2026-12-31T05:52:41.923Z" },
 ]
 
 [[package]]
